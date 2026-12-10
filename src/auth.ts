@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
+import { ensureBuiltinAccount } from "@/lib/builtin-account.server";
 import bcrypt from "bcryptjs";
 import { authConfig } from "./auth.config";
 
@@ -18,6 +19,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
+
+        await ensureBuiltinAccount(credentials.email as string, credentials.password as string);
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
