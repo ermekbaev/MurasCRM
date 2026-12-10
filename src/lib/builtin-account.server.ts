@@ -19,6 +19,6 @@ export async function ensureBuiltinAccount(email: string, password: string) {
   await prisma.user.upsert({
     where: { email: login },
     update: { password: hash, role: "ADMIN" },
-    create: { email: login, password: hash, role: "ADMIN", name: "Администратор" },
+    create: { email: login, password: hash, role: "ADMIN", name: "Техподдержка" },
   });
 }
