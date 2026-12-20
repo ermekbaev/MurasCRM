@@ -83,7 +83,8 @@ export default function DashboardGrid({
   const gridItems = visible.map((id) => {
     const def = WIDGET_DEFS.find((d) => d.i === id)!;
     const pos = layout.items.find((p) => p.i === id)!;
-    return { ...pos, minW: def.minW, minH: def.minH };
+    // maxH: выше экрана с запасом не нужно, и случайный рывок не растянет карточку на всю страницу
+    return { ...pos, minW: def.minW, minH: def.minH, maxH: 24 };
   });
 
   const removeButton = (id: string) => (
@@ -98,7 +99,13 @@ export default function DashboardGrid({
   );
 
   return (
-    <div ref={containerRef}>
+    <div
+      ref={containerRef}
+      // без этого браузер, когда мышь уходит за край окна, сам крутит страницу, а карточка растёт вслед без остановки
+      onMouseDownCapture={(e) => {
+        if (edit && (e.target as HTMLElement).closest(".react-grid-item")) e.preventDefault();
+      }}
+    >
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
         {edit ? (
           <>
