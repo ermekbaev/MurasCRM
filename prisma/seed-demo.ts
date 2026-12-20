@@ -1068,8 +1068,8 @@ async function main() {
     await prisma.payment.update({ where: { id: p.id }, data: { accountId: account.id } });
   }
 
-  const [rent, materials, ads, other] = await Promise.all(
-    ["Аренда", "Материалы", "Реклама", "Прочее"].map((name, i) =>
+  const [rent, materials, ads, other, salary] = await Promise.all(
+    ["Аренда", "Материалы", "Реклама", "Прочее", "Зарплата"].map((name, i) =>
       prisma.expenseCategory.create({ data: { name, sortOrder: i + 1 } })
     )
   );
@@ -1085,6 +1085,10 @@ async function main() {
       expense(base + 5, 8000, ads.id, card.id, "Реклама в интернете"),
       expense(base + 2, 2500 + (month % 4) * 900, other.id, cash.id, "Доставка и мелочи"),
     );
+  }
+  // оклады за прошлые месяцы; за текущий ещё не выплачены
+  for (let month = 1; month < 12; month++) {
+    expenses.push(expense(month * 30 + 3, 95000, salary.id, bank.id, "Оклады менеджера и дизайнера"));
   }
   await prisma.expense.createMany({ data: expenses });
 
