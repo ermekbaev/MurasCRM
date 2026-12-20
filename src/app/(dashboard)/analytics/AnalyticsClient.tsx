@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { formatCurrency } from "@/lib/utils";
+import { plural } from "@/lib/money";
 import { ORDER_STATUS_LABELS, PRIORITY_LABELS } from "@/lib/constants";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/layout/PageHeader";
@@ -821,6 +822,7 @@ export default function AnalyticsClient({
                   <YAxis
                     type="category"
                     dataKey="name"
+                    interval={0}
                     width={120}
                     tick={{ fontSize: 10, fill: tickColor }}
                     tickLine={false}
@@ -1028,7 +1030,7 @@ export default function AnalyticsClient({
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-fg-subtle">{eq.type}</span>
                       <span className="font-semibold text-fg">
-                        {eq.orders} заявок
+                        {eq.orders} {plural(eq.orders, ["заявка", "заявки", "заявок"])}
                       </span>
                     </div>
                   </div>
@@ -1065,7 +1067,7 @@ export default function AnalyticsClient({
                   <div className="flex items-center justify-between text-sm mb-1">
                     <span className="text-fg-muted font-medium">{op.name}</span>
                     <span className="text-fg-muted font-semibold">
-                      {op.tasks} задач
+                      {op.tasks} {plural(op.tasks, ["задача", "задачи", "задач"])}
                     </span>
                   </div>
                   <div className="h-2 bg-surface-hover rounded-full overflow-hidden">
