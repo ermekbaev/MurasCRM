@@ -505,6 +505,7 @@ export default async function DashboardPage() {
       </div>
 
       <DashboardGrid
+        page="dashboard"
         widgets={widgets}
         saved={me?.dashboardLayout ?? null}
         localOnly={session?.user.id === "u-demo"}

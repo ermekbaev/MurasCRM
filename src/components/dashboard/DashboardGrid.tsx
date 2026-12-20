@@ -7,7 +7,7 @@ import "react-resizable/css/styles.css";
 import { ArrowDown, ArrowUp, Check, LayoutGrid, Plus, RotateCcw, X } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { WIDGET_DEFS, mergeLayout, type DashboardLayout } from "@/lib/dashboardLayout";
+import { WIDGET_DEFS, mergeLayout, type DashboardLayout, type LayoutPage } from "@/lib/dashboardLayout";
 
 export interface Widget {
   id: string;
@@ -15,31 +15,33 @@ export interface Widget {
   node: React.ReactNode;
 }
 
-const LOCAL_KEY = "dashboard-layout";
 // уже этого сетку не тянуть пальцем и не разложить: идём одним столбцом
 const GRID_FROM = 900;
 
 export default function DashboardGrid({
+  page,
   widgets,
   saved,
   localOnly,
 }: {
+  page: LayoutPage;
   widgets: Widget[];
   saved: unknown;
   /** Демо: вход один на всех, поэтому раскладка гостя живёт только в его браузере */
   localOnly: boolean;
 }) {
   // localStorage читаем сразу: до замера ширины виджеты не рисуются, так что разметка с сервером не разойдётся
+  const localKey = `${page}-layout`;
   const [layout, setLayout] = useState<DashboardLayout>(() => {
     if (localOnly && typeof window !== "undefined") {
       try {
-        const raw = localStorage.getItem(LOCAL_KEY);
-        if (raw) return mergeLayout(JSON.parse(raw));
+        const raw = localStorage.getItem(localKey);
+        if (raw) return mergeLayout(page, JSON.parse(raw));
       } catch {
         /* испорченная запись: остаётся стандартная раскладка */
       }
     }
-    return mergeLayout(saved);
+    return mergeLayout(page, saved);
   });
   const [before, setBefore] = useState<DashboardLayout | null>(null); // не null = режим настройки
   const [error, setError] = useState("");
@@ -49,10 +51,10 @@ export default function DashboardGrid({
   async function persist(next: DashboardLayout) {
     setError("");
     if (localOnly) {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+      localStorage.setItem(localKey, JSON.stringify(next));
       return;
     }
-    const res = await fetch("/api/dashboard/layout", {
+    const res = await fetch(`/api/dashboard/layout?page=${page}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(next),
@@ -81,7 +83,7 @@ export default function DashboardGrid({
     });
 
   const gridItems = visible.map((id) => {
-    const def = WIDGET_DEFS.find((d) => d.i === id)!;
+    const def = WIDGET_DEFS[page].find((d) => d.i === id)!;
     const pos = layout.items.find((p) => p.i === id)!;
     // maxH: выше экрана с запасом не нужно, и случайный рывок не растянет карточку на всю страницу
     return { ...pos, minW: def.minW, minH: def.minH, maxH: 24 };
@@ -118,7 +120,7 @@ export default function DashboardGrid({
                 {byId.get(id)!.title}
               </Button>
             ))}
-            <Button variant="ghost" size="sm" onClick={() => setLayout(mergeLayout(null))}>
+            <Button variant="ghost" size="sm" onClick={() => setLayout(mergeLayout(page, null))}>
               <RotateCcw size={14} />
               Вернуть как было
             </Button>

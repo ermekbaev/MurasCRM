@@ -1,4 +1,4 @@
-// Раскладка главной (20.12): где какой виджет стоит, какого размера и что убрано.
+// Раскладка главной и аналитики (20.12): где какой виджет стоит, какого размера и что убрано.
 // Сетка 12 колонок, строка 20px, зазор 16px: высота виджета = h * 36 - 16.
 
 export interface GridPos {
@@ -19,7 +19,7 @@ export interface DashboardLayout {
 
 type WidgetDef = GridPos & { minW: number; minH: number };
 
-export const WIDGET_DEFS: WidgetDef[] = [
+const DASHBOARD: WidgetDef[] = [
   { i: "stat-active", x: 0, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
   { i: "stat-revenue", x: 3, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
   { i: "stat-done", x: 6, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
@@ -32,15 +32,34 @@ export const WIDGET_DEFS: WidgetDef[] = [
   { i: "low-stock", x: 8, y: 39, w: 4, h: 5, minW: 3, minH: 4 },
 ];
 
-export const defaultLayout = (): DashboardLayout => ({
-  items: WIDGET_DEFS.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })),
-  order: WIDGET_DEFS.map((d) => d.i),
+const ANALYTICS: WidgetDef[] = [
+  { i: "stat-revenue", x: 0, y: 0, w: 3, h: 5, minW: 2, minH: 4 },
+  { i: "stat-expenses", x: 3, y: 0, w: 3, h: 5, minW: 2, minH: 5 },
+  { i: "stat-profit", x: 6, y: 0, w: 2, h: 5, minW: 2, minH: 4 },
+  { i: "stat-orders", x: 8, y: 0, w: 2, h: 5, minW: 2, minH: 4 },
+  { i: "stat-check", x: 10, y: 0, w: 2, h: 5, minW: 2, minH: 3 },
+  { i: "months", x: 0, y: 5, w: 12, h: 9, minW: 4, minH: 6 },
+  { i: "by-equipment", x: 0, y: 14, w: 6, h: 8, minW: 4, minH: 6 },
+  { i: "statuses", x: 6, y: 14, w: 6, h: 8, minW: 4, minH: 6 },
+  { i: "top-services", x: 0, y: 22, w: 6, h: 9, minW: 3, minH: 5 },
+  { i: "priorities", x: 6, y: 22, w: 6, h: 9, minW: 3, minH: 5 },
+  { i: "equipment-load", x: 0, y: 31, w: 12, h: 8, minW: 4, minH: 5 },
+  { i: "operator-load", x: 0, y: 39, w: 6, h: 7, minW: 3, minH: 4 },
+  { i: "operator-earnings", x: 6, y: 39, w: 6, h: 7, minW: 3, minH: 4 },
+];
+
+export const WIDGET_DEFS = { dashboard: DASHBOARD, analytics: ANALYTICS };
+export type LayoutPage = keyof typeof WIDGET_DEFS;
+
+export const defaultLayout = (page: LayoutPage): DashboardLayout => ({
+  items: WIDGET_DEFS[page].map(({ i, x, y, w, h }) => ({ i, x, y, w, h })),
+  order: WIDGET_DEFS[page].map((d) => d.i),
   hidden: [],
 });
 
 /** Сохранённое поверх стандартного: новые виджеты появляются сами, исчезнувшие отбрасываются. */
-export function mergeLayout(saved: unknown): DashboardLayout {
-  const base = defaultLayout();
+export function mergeLayout(page: LayoutPage, saved: unknown): DashboardLayout {
+  const base = defaultLayout(page);
   const s = saved as Partial<DashboardLayout> | null;
   if (!s || !Array.isArray(s.items)) return base;
   const known = new Set(base.order);

@@ -15,7 +15,7 @@ const schema = z
   })
   .nullable();
 
-// Раскладка главной у каждого сотрудника своя. null = вернуть стандартную.
+// Раскладка главной и аналитики у каждого сотрудника своя. null = вернуть стандартную.
 export async function PUT(req: Request) {
   const session = await requireAuth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,9 +23,11 @@ export async function PUT(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => undefined));
   if (!parsed.success) return NextResponse.json({ error: "Неверные данные" }, { status: 400 });
 
+  const value = parsed.data ?? Prisma.DbNull;
+  const analytics = new URL(req.url).searchParams.get("page") === "analytics";
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { dashboardLayout: parsed.data ?? Prisma.DbNull },
+    data: analytics ? { analyticsLayout: value } : { dashboardLayout: value },
   });
   return NextResponse.json({ ok: true });
 }

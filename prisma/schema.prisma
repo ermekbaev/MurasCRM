@@ -137,6 +137,8 @@ model User {
   isBlocked      Boolean  @default(false)
   /// Как сотрудник расставил виджеты на главной; пусто = стандартная раскладка.
   dashboardLayout Json?
+  /// То же для «Аналитики».
+  analyticsLayout Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
