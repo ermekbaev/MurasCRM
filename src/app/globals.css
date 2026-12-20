@@ -268,5 +268,6 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 .dash-cell .dash-head { position: sticky; top: 0; z-index: 1; background: var(--surface); }
 .dash-column > * > .min-h-48, .dash-column .recharts-responsive-container { min-height: 200px; }
 .dash-grid .react-grid-item.react-grid-placeholder { background: var(--accent); border-radius: 12px; opacity: 0.18; }
-.dash-grid .react-resizable-handle { z-index: 10; width: 24px; height: 24px; }
-.dash-grid .react-resizable-handle::after { right: 6px; bottom: 6px; width: 8px; height: 8px; border-color: var(--accent); }
+/* уголок виден сразу, а не только под мышью: иначе непонятно, за что тянуть */
+.dash-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-se { z-index: 10; width: 26px; height: 26px; opacity: 1; }
+.dash-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-se::after { right: 6px; bottom: 6px; width: 10px; height: 10px; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); border-bottom-right-radius: 4px; }
