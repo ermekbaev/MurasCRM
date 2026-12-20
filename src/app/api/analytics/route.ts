@@ -190,7 +190,7 @@ export async function GET(req: Request) {
   ordersByServiceType.forEach((item) => {
     const key = item.equipmentId || "__none__";
     const label = item.equipment?.name || "Прочее";
-    const type = item.equipment?.type || "";
+    const type = item.equipment?.type || "Прочее";
     if (!eqRevenueMap[key]) eqRevenueMap[key] = { name: label, type, count: 0, revenue: 0 };
     eqRevenueMap[key].count++;
     eqRevenueMap[key].revenue += Number(item.total);
