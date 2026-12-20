@@ -632,7 +632,7 @@ export default function AnalyticsClient({
             <p className="text-xl font-bold text-fg mt-1">
               {formatCurrency(summary.totalExpenses)}
             </p>
-            <div className="mt-1 space-y-0.5">
+            <div className="mt-1">
               <p className="text-xs text-fg-subtle">
                 Материалы: {formatCurrency(summary.materialCosts)}
               </p>
@@ -791,7 +791,7 @@ export default function AnalyticsClient({
         ) : (
           <div
             className="relative flex-1"
-            style={{ minHeight: Math.max(180, data.ordersByType.length * 32) }}
+            style={{ minHeight: Math.max(180, data.ordersByType.length * 28) }}
           >
             <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
