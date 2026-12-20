@@ -269,7 +269,7 @@ export default function ConsumablesClient({ initialConsumables, suppliers }: Pro
               </tr>
             ) : (
               filtered.map((c) => (
-                <tr key={c.id} className={`hover:bg-surface-hover ${c.isLow ? "bg-orange-50/40" : ""}`}>
+                <tr key={c.id} className={`hover:bg-surface-hover ${c.isLow ? "bg-orange-50/40 dark:bg-orange-500/10" : ""}`}>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2">
                       {c.isLow && <AlertTriangle size={14} className="text-orange-500 flex-shrink-0" />}

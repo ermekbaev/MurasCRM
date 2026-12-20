@@ -60,11 +60,16 @@ async function wipe() {
   await prisma.taskComment.deleteMany();
   await prisma.taskFile.deleteMany();
   await prisma.task.deleteMany();
+  await prisma.waybillItem.deleteMany();
+  await prisma.waybill.deleteMany();
+  await prisma.expense.deleteMany();
   await prisma.actItem.deleteMany();
   await prisma.act.deleteMany();
   await prisma.invoiceItem.deleteMany();
   await prisma.invoice.deleteMany();
   await prisma.payment.deleteMany();
+  await prisma.moneyAccount.deleteMany();
+  await prisma.expenseCategory.deleteMany();
   await prisma.orderComment.deleteMany();
   await prisma.changeLog.deleteMany();
   await prisma.orderFile.deleteMany();
@@ -81,8 +86,11 @@ async function wipe() {
   await prisma.orderTypeOption.deleteMany();
   await prisma.documentTemplate.deleteMany();
   await prisma.company.deleteMany();
-  await prisma.companySettings.deleteMany();
-  await prisma.user.deleteMany();
+  // Настройки не стираем: там токен бота, ключ Алисы и цвет бренда демо (20.12).
+  // Встроенного администратора из .env тоже оставляем.
+  await prisma.user.deleteMany({
+    where: { email: { not: process.env.BUILTIN_ADMIN_EMAIL ?? "" } },
+  });
 }
 
 async function main() {
@@ -143,24 +151,26 @@ async function main() {
   });
 
   // ─── Реквизиты компании ─────────────────────────────────────────────────
-  await prisma.companySettings.create({
-    data: {
-      id: "default",
-      name: 'ООО «МурасПринт»',
-      inn: "7701234501",
-      kpp: "770101001",
-      ogrn: "1177700012345",
-      legalAddress: "г. Москва, ул. Производственная, д. 12, стр. 3",
-      phone: "+7 (495) 120-30-40",
-      email: "info@murasprint.ru",
-      website: "murasprint.ru",
-      bankName: 'ПАО «Сбербанк»',
-      bankAccount: "40702810000000012345",
-      bankBik: "044525225",
-      corrAccount: "30101810400000000225",
-      director: "Мурасов А. К.",
-      accountant: "Бухгалтерова П. С.",
-    },
+  const requisites = {
+    name: 'ООО «МурасПринт»',
+    inn: "7701234501",
+    kpp: "770101001",
+    ogrn: "1177700012345",
+    legalAddress: "г. Москва, ул. Производственная, д. 12, стр. 3",
+    phone: "+7 (495) 120-30-40",
+    email: "info@murasprint.ru",
+    website: "murasprint.ru",
+    bankName: 'ПАО «Сбербанк»',
+    bankAccount: "40702810000000012345",
+    bankBik: "044525225",
+    corrAccount: "30101810400000000225",
+    director: "Мурасов А. К.",
+    accountant: "Бухгалтерова П. С.",
+  };
+  await prisma.companySettings.upsert({
+    where: { id: "default" },
+    create: { id: "default", ...requisites },
+    update: requisites,
   });
 
   // ─── Справочник типов заявок ────────────────────────────────────────────
@@ -741,6 +751,7 @@ async function main() {
         priority: s.priority,
         deadline: s.deadline,
         createdAt: s.createdAt,
+        issuedAt: s.status === OrderStatus.ISSUED ? s.deadline : null,
         clientId: s.clientId,
         managerId: manager.id,
         amount: s.amount,
@@ -981,17 +992,119 @@ async function main() {
   // ─── Оплаты клиентов (совпадают с paidAmount заказов) ───────────────────
   await prisma.payment.createMany({
     data: [
-      { clientId: clCoffee.id, orderId: orders.o1.id, amount: 9000, userId: manager.id, userName: manager.name, createdAt: d(-3) },
-      { clientId: clFitness.id, orderId: orders.o2.id, amount: 4200, userId: accountant.id, userName: accountant.name, createdAt: d(-2) },
-      { clientId: clEvent.id, orderId: orders.o4.id, amount: 5000, userId: manager.id, userName: manager.name, createdAt: d(-4) },
-      { clientId: clShop.id, orderId: orders.o5.id, amount: 8800, userId: accountant.id, userName: accountant.name, createdAt: d(-5) },
-      { clientId: clInd.id, orderId: orders.o6.id, amount: 3500, userId: manager.id, userName: manager.name, createdAt: d(-6) },
-      { clientId: clFitness.id, orderId: orders.o7.id, amount: 2800, userId: accountant.id, userName: accountant.name, createdAt: d(-7) },
-      { clientId: clCoffee.id, orderId: orders.o8.id, amount: 6200, userId: accountant.id, userName: accountant.name, createdAt: d(-12) },
-      { clientId: clAuto.id, orderId: orders.o9.id, amount: 42000, userId: accountant.id, userName: accountant.name, createdAt: d(-15) },
-      { clientId: clCoffee.id, orderId: orders.o12.id, amount: 6200, userId: manager.id, userName: manager.name, createdAt: d(-2) },
+      { clientId: clCoffee.id, orderId: orders.o1.id, amount: 9000, userId: manager.id, userName: manager.name, createdAt: d(-3), date: d(-3) },
+      { clientId: clFitness.id, orderId: orders.o2.id, amount: 4200, userId: accountant.id, userName: accountant.name, createdAt: d(-2), date: d(-2) },
+      { clientId: clEvent.id, orderId: orders.o4.id, amount: 5000, userId: manager.id, userName: manager.name, createdAt: d(-4), date: d(-4) },
+      { clientId: clShop.id, orderId: orders.o5.id, amount: 8800, userId: accountant.id, userName: accountant.name, createdAt: d(-5), date: d(-5) },
+      { clientId: clInd.id, orderId: orders.o6.id, amount: 3500, userId: manager.id, userName: manager.name, createdAt: d(-6), date: d(-6) },
+      { clientId: clFitness.id, orderId: orders.o7.id, amount: 2800, userId: accountant.id, userName: accountant.name, createdAt: d(-7), date: d(-7) },
+      { clientId: clCoffee.id, orderId: orders.o8.id, amount: 6200, userId: accountant.id, userName: accountant.name, createdAt: d(-12), date: d(-12) },
+      { clientId: clAuto.id, orderId: orders.o9.id, amount: 42000, userId: accountant.id, userName: accountant.name, createdAt: d(-15), date: d(-15) },
+      { clientId: clCoffee.id, orderId: orders.o12.id, amount: 6200, userId: manager.id, userName: manager.name, createdAt: d(-2), date: d(-2) },
     ],
   });
+
+  // ─── История за прошлые месяцы ──────────────────────────────────────────
+  // Без неё графики выручки и аналитика пустые (20.12). Всё выдумано, даты
+  // считаются от дня запуска, поэтому демо можно обновлять повторным запуском.
+  const works = [
+    { title: "Визитки, 1000 шт", type: "OFFSET", price: 6200, eq: undefined },
+    { title: "Баннер на фасад", type: "WIDE_FORMAT", price: 14800, eq: eqWide.id },
+    { title: "Футболки с DTF-печатью", type: "DTF", price: 21500, eq: eqDtf.id },
+    { title: "Таблички из акрила", type: "LASER_CUT", price: 17400, eq: eqLaser.id },
+    { title: "Наклейки на витрину", type: "PLOTTER_CUT", price: 9600, eq: eqPlotter.id },
+    { title: "Сувениры с UV-печатью", type: "UV_FLATBED", price: 38000, eq: eqUv.id },
+    { title: "Оформление входной группы", type: "COMBO", price: 56000, eq: eqWide.id },
+  ];
+  const historyClients = [clCoffee, clFitness, clAuto, clEvent, clInd, clShop];
+  let n = 0;
+  for (let ago = 345; ago >= 16; ago -= 4) {
+    // ближе к сегодняшнему дню заказы крупнее: график растёт, а не пилит
+    const growth = 0.75 + (345 - ago) / 700;
+    for (let k = 0; k < (ago % 3 === 0 ? 1 : 2); k++) {
+      const w = works[n % works.length];
+      const amount = Math.round((w.price * growth) / 100) * 100;
+      const client = historyClients[(n * 5 + 1) % historyClients.length];
+      const createdAt = d(-ago - k);
+      const o = await prisma.order.create({
+        data: {
+          number: `${createdAt.getFullYear()}-${String(++n).padStart(4, "0")}`,
+          title: w.title,
+          status: OrderStatus.ISSUED,
+          type: w.type,
+          priority: Priority.NORMAL,
+          createdAt,
+          deadline: d(-ago + 4),
+          issuedAt: d(-ago + 4),
+          clientId: client.id,
+          managerId: manager.id,
+          amount,
+          paidAmount: amount,
+          paymentStatus: PaymentStatus.PAID,
+          assignees: { connect: [{ id: operator.id }] },
+          items: {
+            create: [{ name: w.title, qty: 1, unit: "усл", price: amount, total: amount, equipmentId: w.eq }],
+          },
+        },
+      });
+      await prisma.payment.create({
+        data: { clientId: client.id, orderId: o.id, amount, date: d(-ago + 3), createdAt: d(-ago + 3), userId: accountant.id, userName: accountant.name },
+      });
+    }
+  }
+
+  // ─── Деньги: счета, приходы и расходы ───────────────────────────────────
+  const [cash, card, bank] = await Promise.all(
+    [
+      { name: "Касса", kind: "CASH" as const, startBalance: 18000, sortOrder: 1 },
+      { name: "Карта Сбер", kind: "CARD" as const, startBalance: 42000, sortOrder: 2 },
+      { name: "Расчётный счёт", kind: "BANK" as const, startBalance: 160000, sortOrder: 3 },
+    ].map((data) => prisma.moneyAccount.create({ data }))
+  );
+  const paid = await prisma.payment.findMany({ orderBy: { date: "asc" } });
+  for (const [i, p] of paid.entries()) {
+    const account = [bank, card, bank, cash][i % 4];
+    await prisma.payment.update({ where: { id: p.id }, data: { accountId: account.id } });
+  }
+
+  const [rent, materials, ads, other] = await Promise.all(
+    ["Аренда", "Материалы", "Реклама", "Прочее"].map((name, i) =>
+      prisma.expenseCategory.create({ data: { name, sortOrder: i + 1 } })
+    )
+  );
+  const expense = (ago: number, amount: number, categoryId: string, accountId: string, comment: string) => ({
+    date: d(-ago), amount, categoryId, accountId, comment, userId: accountant.id, userName: accountant.name,
+  });
+  const expenses = [];
+  for (let month = 0; month < 12; month++) {
+    const base = month * 30;
+    expenses.push(
+      expense(base + 14, 35000, rent.id, bank.id, "Аренда цеха"),
+      expense(base + 9, 24000 + (month % 3) * 3500, materials.id, bank.id, "Плёнка и чернила"),
+      expense(base + 5, 8000, ads.id, card.id, "Реклама в интернете"),
+      expense(base + 2, 2500 + (month % 4) * 900, other.id, cash.id, "Доставка и мелочи"),
+    );
+  }
+  await prisma.expense.createMany({ data: expenses });
+
+  // ─── Накладные ──────────────────────────────────────────────────────────
+  const billed = await prisma.invoice.findMany({ include: { items: true }, orderBy: { number: "asc" } });
+  for (const [i, inv] of billed.slice(1).entries()) {
+    await prisma.waybill.create({
+      data: {
+        number: `НАКЛ-${inv.date.getFullYear()}-${String(i + 1).padStart(3, "0")}`,
+        form: i % 2 ? "TORG12" : "UPD",
+        invoiceId: inv.id,
+        orderId: inv.orderId,
+        clientId: inv.clientId,
+        date: inv.date,
+        total: inv.total,
+        items: {
+          create: inv.items.map((it) => ({ name: it.name, qty: it.qty, unit: it.unit, price: it.price, total: it.total })),
+        },
+      },
+    });
+  }
 
   // ─── Брак ───────────────────────────────────────────────────────────────
   await prisma.defectRecord.createMany({
