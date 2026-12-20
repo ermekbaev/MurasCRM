@@ -1022,7 +1022,7 @@ async function main() {
   for (let ago = 340; ago >= 16; ago -= 6) {
     // ближе к сегодняшнему дню заказы крупнее: график растёт, а не пилит
     const growth = 1 + (345 - ago) / 550;
-    for (let k = 0; k < (ago % 3 === 0 ? 1 : 2); k++) {
+    for (let k = 0; k < (Math.floor(ago / 6) % 3 === 0 ? 1 : 2); k++) {
       const w = works[n % works.length];
       const amount = Math.round((w.price * growth) / 100) * 100;
       const client = historyClients[(n * 5 + 1) % historyClients.length];
